@@ -1,0 +1,2 @@
+ALTER TABLE marcacoes
+    ADD COLUMN duracao_minutos SMALLINT UNSIGNED NOT NULL DEFAULT 30 AFTER data_hora;

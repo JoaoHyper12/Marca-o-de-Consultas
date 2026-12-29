@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS marcacoes (
     profissional_id INT NOT NULL,
     cliente_id INT NOT NULL,
     data_hora DATETIME NOT NULL,
+    duracao_minutos SMALLINT UNSIGNED NOT NULL DEFAULT 30,
     estado ENUM('confirmada', 'cancelada') NOT NULL DEFAULT 'confirmada',
     token_cancelamento VARCHAR(64) NOT NULL UNIQUE,
     token_cancelamento_expira DATETIME NOT NULL,
