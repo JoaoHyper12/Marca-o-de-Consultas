@@ -13,12 +13,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nome  = trim($_POST['nome'] ?? '');
     $email = filter_var(trim($_POST['email'] ?? ''), FILTER_VALIDATE_EMAIL);
     $pass  = $_POST['password'] ?? '';
+    $perfil = $_POST['perfil'] ?? 'cliente';
 
     if (!csrf_validate($_POST['csrf_token'] ?? '')) {
         $erro = 'Sessão expirada. Recarrega a página e tenta novamente.';
     } elseif (!rate_limit($pdo, 'registo', 5, 900, $email ?: null)) {
         $erro = 'Demasiadas tentativas. Aguarda 15 minutos e tenta novamente.';
-    } elseif ($nome === '' || !$email || strlen($pass) < 8) {
+    } elseif (
+        $nome === ''
+        || !$email
+        || strlen($pass) < 8
+        || !in_array($perfil, ['cliente', 'profissional'], true)
+    ) {
         $erro = 'Preenche todos os campos (a password deve ter pelo menos 8 caracteres).';
     } else {
         $stmt = $pdo->prepare('SELECT id FROM utilizadores WHERE email = ?');
@@ -35,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'INSERT INTO utilizadores (nome, email, password_hash, perfil, token_confirmacao, token_confirmacao_expira)
                  VALUES (?, ?, ?, ?, ?, ?)'
             );
-            $ins->execute([$nome, $email, $hash, 'cliente', $token, $expira]);
+            $ins->execute([$nome, $email, $hash, $perfil, $token, $expira]);
 
             $protocolo = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http';
             $baseUrl   = $protocolo . '://' . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['PHP_SELF']), '/\\');
@@ -76,6 +82,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
         <div>
             <label>Password (mín. 8 caracteres): <input type="password" name="password" minlength="8" required></label>
+        </div>
+        <div>
+            <label>Tipo de conta:
+                <select name="perfil" required>
+                    <option value="cliente" <?= (($_POST['perfil'] ?? 'cliente') === 'cliente') ? 'selected' : '' ?>>Cliente</option>
+                    <option value="profissional" <?= (($_POST['perfil'] ?? '') === 'profissional') ? 'selected' : '' ?>>Profissional</option>
+                </select>
+            </label>
         </div>
         <button type="submit">Registar</button>
     </form>

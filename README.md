@@ -17,7 +17,7 @@ Plataforma web para agendamento de consultas (clínica, cabeleireiro, oficina) c
 ## Estado
 
 - **Fase 1 (Base, segurança e deploy):** concluída.
-- **Fase 2 (Núcleo funcional):** autenticação concluída (João); perfis, horários e cancelamento por token em progresso (Daniel).
+- **Fase 2 (Núcleo funcional):** autenticação, perfil profissional e horários semanais implementados; marcações e cancelamento por token por fazer.
 - **Fase 3 (Marcações e `cron.php`):** por fazer.
 - **Fase 4 (Testes e documentação final):** por fazer.
 
@@ -28,6 +28,7 @@ Plataforma web para agendamento de consultas (clínica, cabeleireiro, oficina) c
 - `sql/database.sql` — estrutura da base de dados MySQL.
 - `config.example.php` — exemplo de configuração (copiar para `config.php`).
 - `registo.php`, `confirmar_email.php`, `login.php`, `logout.php`, `recuperar_password.php`, `redefinir_password.php` — autenticação.
+- `perfil.php` — perfil e horários semanais do profissional.
 
 ## Instalação local
 
@@ -35,3 +36,5 @@ Plataforma web para agendamento de consultas (clínica, cabeleireiro, oficina) c
 2. Importar `sql/database.sql` no phpMyAdmin.
 3. Copiar `config.example.php` para `config.php` e preencher os dados da BD e SMTP.
 4. Abrir no servidor local (ex.: XAMPP) em `login.php`.
+
+No registo, escolhe “Profissional” para configurar o nome e um intervalo de disponibilidade por dia em `perfil.php`.

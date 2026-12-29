@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $erro = 'Confirma primeiro o teu email antes de entrar.';
         } else {
             fazerLogin($user);
-            header('Location: index.php');
+            header('Location: ' . ($user['perfil'] === 'profissional' ? 'perfil.php' : 'index.php'));
             exit;
         }
     }
