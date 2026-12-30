@@ -17,7 +17,7 @@ Plataforma web para agendamento de consultas (clínica, cabeleireiro, oficina), 
 ## Estado
 
 - **Fase 1 (Base, segurança e deploy):** concluída.
-- **Fase 2 (Núcleo funcional):** autenticação, perfil profissional, horários semanais e geração de vagas implementados; reservas e cancelamento por token por fazer.
+- **Fase 2 (Núcleo funcional):** autenticação, perfil profissional, horários semanais, geração de vagas e marcação de consultas implementados; cancelamento por token por fazer.
 - **Fase 3 (`cron.php`):** por fazer.
 - **Fase 4 (Testes e documentação final):** por fazer.
 
@@ -31,6 +31,7 @@ Plataforma web para agendamento de consultas (clínica, cabeleireiro, oficina), 
 - `config.example.php` — exemplo de configuração (copiar para `config.php`).
 - `registo.php`, `confirmar_email.php`, `login.php`, `logout.php`, `recuperar_password.php`, `redefinir_password.php` — autenticação.
 - `perfil.php` — perfil e horários semanais do profissional.
+- `marcar.php` — consulta de vagas e marcação de consultas.
 
 ## Instalação local
 
@@ -42,5 +43,7 @@ Plataforma web para agendamento de consultas (clínica, cabeleireiro, oficina), 
 No registo, escolhe “Profissional” para configurar o nome e um intervalo de disponibilidade por dia em `perfil.php`.
 
 Se a base de dados já existir, executar uma vez `sql/migration_marcacoes_duracao.sql`.
+
+Os clientes autenticados podem consultar e reservar vagas nos próximos 30 dias em `marcar.php`.
 
 Para testar a geração de vagas, executar `php tests/appointments_test.php`.
