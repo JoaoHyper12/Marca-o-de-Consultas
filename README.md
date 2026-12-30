@@ -1,6 +1,6 @@
 # Marca-o-de-Consultas
 
-Plataforma web para agendamento de consultas (clínica, cabeleireiro, oficina), com disponibilidade semanal e controlo de concorrência. Emails de cancelamento e lembretes automáticos (`cron.php`) estão previstos para fases seguintes.
+Plataforma web para agendamento de consultas (clínica, cabeleireiro, oficina), com disponibilidade semanal, controlo de concorrência e emails de confirmação/cancelamento. Os lembretes automáticos (`cron.php`) estão previstos para uma fase seguinte.
 
 **Online:** https://joadan.antrob.eu/
 
@@ -17,7 +17,7 @@ Plataforma web para agendamento de consultas (clínica, cabeleireiro, oficina), 
 ## Estado
 
 - **Fase 1 (Base, segurança e deploy):** concluída.
-- **Fase 2 (Núcleo funcional):** autenticação, perfil profissional, horários semanais, geração de vagas e marcação de consultas implementados; cancelamento por token por fazer.
+- **Fase 2 (Núcleo funcional):** autenticação, perfil profissional, horários semanais, geração de vagas, marcação e cancelamento por token implementados.
 - **Fase 3 (`cron.php`):** por fazer.
 - **Fase 4 (Testes e documentação final):** por fazer.
 
@@ -33,6 +33,7 @@ Plataforma web para agendamento de consultas (clínica, cabeleireiro, oficina), 
 - `registo.php`, `confirmar_email.php`, `login.php`, `logout.php`, `recuperar_password.php`, `redefinir_password.php` — autenticação.
 - `perfil.php` — perfil e horários semanais do profissional.
 - `marcar.php` — consulta de vagas e marcação de consultas.
+- `cancelar_marcacao.php` — confirmação e cancelamento por token único, sem login.
 
 ## Instalação local
 
@@ -46,5 +47,7 @@ No registo, escolhe “Profissional” para configurar o nome e um intervalo de 
 Se a base de dados já existir, executar uma vez `sql/migration_marcacoes_duracao.sql` e depois `sql/migration_cancelamento.sql`.
 
 Os clientes autenticados podem consultar e reservar vagas nos próximos 30 dias em `marcar.php`.
+
+Após a reserva, o cliente recebe por email um link de cancelamento válido até à hora da consulta. O link só pode ser usado uma vez; ao cancelar, a vaga fica novamente disponível.
 
 Para testar a geração de vagas, executar `php tests/appointments_test.php`.

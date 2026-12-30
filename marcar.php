@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/security.php';
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/mail.php';
 require_once __DIR__ . '/includes/appointments.php';
 
 exigirLogin();
@@ -20,8 +21,12 @@ $profissionalSelecionado = is_string($idEnviado) || is_int($idEnviado)
     : false;
 $profissionalSelecionado = $profissionalSelecionado === false ? null : $profissionalSelecionado;
 $erro = '';
-$sucesso = !empty($_SESSION['marcacao_sucesso']);
+$sucesso = is_string($_SESSION['marcacao_sucesso'] ?? null) ? $_SESSION['marcacao_sucesso'] : '';
+$linkCancelamentoManual = is_string($_SESSION['marcacao_link_cancelamento'] ?? null)
+    ? $_SESSION['marcacao_link_cancelamento']
+    : '';
 unset($_SESSION['marcacao_sucesso']);
+unset($_SESSION['marcacao_link_cancelamento']);
 
 $stmt = $pdo->query(
     "SELECT id, nome FROM utilizadores
@@ -57,6 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $erro = 'A vaga selecionada já não está disponível. Atualiza a página e tenta novamente.';
         } else {
             $duracaoVaga = null;
+            $marcacaoId = null;
             $pdo->beginTransaction();
             try {
                 $stmt = $pdo->prepare(
@@ -105,13 +111,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 $tokenCancelamento,
                                 $dataHoraEnviada,
                             ]);
+                            $marcacaoId = (int) $pdo->lastInsertId();
                             $pdo->commit();
-                            $_SESSION['marcacao_sucesso'] = true;
-
-                            header(
-                                'Location: marcar.php?profissional_id=' . (int) $profissionalSelecionado
-                            );
-                            exit;
                         }
                     }
                 }
@@ -126,6 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $erroInfo = $exception->errorInfo ?? [];
                 if ($exception->getCode() === '23000' && (int) ($erroInfo[1] ?? 0) === 1062) {
                     $erro = 'Outra pessoa acabou de reservar essa vaga. Escolhe outra hora.';
+                    $duracaoVaga = null;
                 } else {
                     throw $exception;
                 }
@@ -134,6 +136,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->rollBack();
                 }
                 throw $exception;
+            }
+
+            if ($erro === '' && $duracaoVaga !== null && $marcacaoId !== null) {
+                $stmt = $pdo->prepare(
+                    'SELECT m.data_hora, c.nome AS cliente_nome, c.email, p.nome AS profissional_nome
+                     FROM marcacoes m
+                     JOIN utilizadores c ON c.id = m.cliente_id
+                     JOIN utilizadores p ON p.id = m.profissional_id
+                     WHERE m.id = ?'
+                );
+                $stmt->execute([$marcacaoId]);
+                $detalhes = $stmt->fetch();
+                if (!$detalhes) {
+                    throw new RuntimeException('Não foi possível carregar os dados da marcação confirmada.');
+                }
+
+                $protocolo = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http';
+                $baseUrl = $protocolo . '://' . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['PHP_SELF']), '/\\');
+                $linkCancelamento = $baseUrl . '/cancelar_marcacao.php?token=' . urlencode($tokenCancelamento);
+                $dataFormatada = (new DateTimeImmutable($detalhes['data_hora']))->format('d/m/Y \à\s H:i');
+                $corpo = '<p>Olá ' . e($detalhes['cliente_nome']) . ',</p>'
+                    . '<p>A tua marcação com ' . e($detalhes['profissional_nome']) . ' para '
+                    . e($dataFormatada) . ' foi confirmada.</p>'
+                    . '<p>Para cancelar sem iniciar sessão, utiliza este link até à hora da marcação:</p>'
+                    . '<p><a href="' . e($linkCancelamento) . '">' . e($linkCancelamento) . '</a></p>';
+
+                try {
+                    if (!enviarMail($detalhes['email'], 'Marcação confirmada', $corpo)) {
+                        throw new RuntimeException('O serviço de email não confirmou o envio.');
+                    }
+                    $_SESSION['marcacao_sucesso'] = 'email';
+                } catch (RuntimeException $exception) {
+                    error_log('Falha ao enviar email da marcação ' . $marcacaoId . ': ' . $exception->getMessage());
+                    $_SESSION['marcacao_sucesso'] = 'manual';
+                    $_SESSION['marcacao_link_cancelamento'] = $linkCancelamento;
+                }
+
+                header('Location: marcar.php?profissional_id=' . (int) $profissionalSelecionado);
+                exit;
             }
         }
     }
@@ -169,7 +210,11 @@ if ($profissionalSelecionado !== null) {
 <body>
     <h1>Marcar consulta</h1>
     <?php if ($erro !== ''): ?><p role="alert"><?= e($erro) ?></p><?php endif; ?>
-    <?php if ($sucesso): ?><p>Marcação confirmada.</p><?php endif; ?>
+    <?php if ($sucesso === 'email'): ?><p>Marcação confirmada. Enviámos o link de cancelamento por email.</p><?php endif; ?>
+    <?php if ($sucesso === 'manual'): ?>
+        <p>Marcação confirmada, mas não foi possível enviar o email. Guarda o link de cancelamento abaixo.</p>
+        <p><a href="<?= e($linkCancelamentoManual) ?>"><?= e($linkCancelamentoManual) ?></a></p>
+    <?php endif; ?>
 
     <form method="get">
         <label>Profissional:
