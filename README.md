@@ -28,6 +28,7 @@ Plataforma web para agendamento de consultas (clínica, cabeleireiro, oficina), 
 - `includes/appointments.php` — geração das vagas disponíveis a partir dos horários semanais.
 - `sql/database.sql` — estrutura da base de dados MySQL.
 - `sql/migration_marcacoes_duracao.sql` — migração para guardar a duração das marcações em bases existentes.
+- `sql/migration_cancelamento.sql` — migração para libertar vagas canceladas e permitir invalidar tokens.
 - `config.example.php` — exemplo de configuração (copiar para `config.php`).
 - `registo.php`, `confirmar_email.php`, `login.php`, `logout.php`, `recuperar_password.php`, `redefinir_password.php` — autenticação.
 - `perfil.php` — perfil e horários semanais do profissional.
@@ -42,7 +43,7 @@ Plataforma web para agendamento de consultas (clínica, cabeleireiro, oficina), 
 
 No registo, escolhe “Profissional” para configurar o nome e um intervalo de disponibilidade por dia em `perfil.php`.
 
-Se a base de dados já existir, executar uma vez `sql/migration_marcacoes_duracao.sql`.
+Se a base de dados já existir, executar uma vez `sql/migration_marcacoes_duracao.sql` e depois `sql/migration_cancelamento.sql`.
 
 Os clientes autenticados podem consultar e reservar vagas nos próximos 30 dias em `marcar.php`.
 

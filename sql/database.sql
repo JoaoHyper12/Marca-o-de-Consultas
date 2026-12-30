@@ -30,11 +30,14 @@ CREATE TABLE IF NOT EXISTS marcacoes (
     data_hora DATETIME NOT NULL,
     duracao_minutos SMALLINT UNSIGNED NOT NULL DEFAULT 30,
     estado ENUM('confirmada', 'cancelada') NOT NULL DEFAULT 'confirmada',
-    token_cancelamento VARCHAR(64) NOT NULL UNIQUE,
+    data_hora_ativa DATETIME GENERATED ALWAYS AS (
+        CASE WHEN estado = 'confirmada' THEN data_hora ELSE NULL END
+    ) STORED,
+    token_cancelamento VARCHAR(64) NULL UNIQUE,
     token_cancelamento_expira DATETIME NOT NULL,
     lembrete_enviado TINYINT(1) NOT NULL DEFAULT 0,
     criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_profissional_vaga (profissional_id, data_hora),
+    UNIQUE KEY uq_profissional_vaga (profissional_id, data_hora_ativa),
     FOREIGN KEY (profissional_id) REFERENCES utilizadores(id) ON DELETE CASCADE,
     FOREIGN KEY (cliente_id) REFERENCES utilizadores(id) ON DELETE CASCADE
 );
